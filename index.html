@@ -1,0 +1,466 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Happy Birthday Laadli</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #050817;
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="canvas"></canvas>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+let W, H, dpr;
+let stars = [];
+let fireworks = [];
+let particles = [];
+let lastLaunch = 0;
+let startTime = performance.now();
+
+const bg = document.createElement("canvas");
+const bctx = bg.getContext("2d");
+
+const colors = [
+    "#ff4fa3",
+    "#a66bff",
+    "#42d9ff",
+    "#ffe66d",
+    "#ff704d",
+    "#7cffb2",
+    "#ffffff"
+];
+
+// RESIZE
+function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    W = window.innerWidth;
+    H = window.innerHeight;
+
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+
+    canvas.style.width = W + "px";
+    canvas.style.height = H + "px";
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    bg.width = W * dpr;
+    bg.height = H * dpr;
+
+    bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    createStars();
+    createBackground();
+}
+
+window.addEventListener("resize", resize);
+
+// STARS
+function createStars() {
+    stars = [];
+
+    for (let i = 0; i < 100; i++) {
+        stars.push({
+            x: Math.random() * W,
+            y: Math.random() * H * 0.75,
+            size: Math.random() * 1.8,
+            alpha: Math.random(),
+            speed: Math.random() * 0.02
+        });
+    }
+}
+
+// BACKGROUND
+function createBackground() {
+    const sky = bctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, "#050817");
+    sky.addColorStop(0.55, "#111638");
+    sky.addColorStop(1, "#202044");
+
+    bctx.fillStyle = sky;
+    bctx.fillRect(0, 0, W, H);
+
+    // Distant glow
+    const glow = bctx.createRadialGradient(
+        W / 2, H * 0.55, 10,
+        W / 2, H * 0.55, W * 0.7
+    );
+
+    glow.addColorStop(0, "rgba(102,80,170,0.25)");
+    glow.addColorStop(1, "rgba(5,8,23,0)");
+
+    bctx.fillStyle = glow;
+    bctx.fillRect(0, 0, W, H);
+
+    drawCity();
+    drawBridge();
+    drawWater();
+}
+
+// CITY
+function drawCity() {
+    const baseY = H * 0.72;
+    let x = 0;
+
+    while (x < W) {
+        const width = 35 + Math.random() * 65;
+        const height = 80 + Math.random() * H * 0.27;
+
+        bctx.fillStyle = "#10162d";
+        bctx.fillRect(x, baseY - height, width, height);
+
+        // Building top
+        bctx.fillStyle = "#20294b";
+        bctx.fillRect(x, baseY - height, width, 4);
+
+        // Windows
+        for (let wx = x + 8; wx < x + width - 5; wx += 13) {
+            for (
+                let wy = baseY - height + 12;
+                wy < baseY - 10;
+                wy += 17
+            ) {
+                if (Math.random() > 0.35) {
+                    bctx.fillStyle =
+                        Math.random() > 0.5
+                        ? "rgba(255,218,130,0.8)"
+                        : "rgba(110,180,255,0.65)";
+
+                    bctx.fillRect(wx, wy, 4, 7);
+                }
+            }
+        }
+
+        x += width + 5;
+    }
+}
+
+// BRIDGE
+function drawBridge() {
+    const bridgeY = H * 0.48;
+    const left = W * 0.08;
+    const right = W * 0.92;
+    const towerHeight = H * 0.29;
+
+    bctx.lineWidth = 3;
+    bctx.strokeStyle = "#aab8df";
+
+    // Main bridge deck
+    bctx.beginPath();
+    bctx.moveTo(0, bridgeY + H * 0.13);
+    bctx.lineTo(W, bridgeY + H * 0.13);
+    bctx.stroke();
+
+    // Towers
+    [W * 0.3, W * 0.7].forEach(x => {
+        bctx.lineWidth = 5;
+        bctx.strokeStyle = "#c4c9e9";
+
+        bctx.beginPath();
+        bctx.moveTo(x, bridgeY - towerHeight);
+        bctx.lineTo(x, bridgeY + H * 0.13);
+        bctx.stroke();
+
+        bctx.lineWidth = 1.2;
+
+        bctx.beginPath();
+        bctx.moveTo(x - 16, bridgeY - towerHeight);
+        bctx.lineTo(x + 16, bridgeY - towerHeight);
+        bctx.stroke();
+    });
+
+    // Suspension cables
+    bctx.strokeStyle = "rgba(190,205,255,0.75)";
+    bctx.lineWidth = 1.5;
+
+    bctx.beginPath();
+    bctx.moveTo(left, bridgeY + H * 0.13);
+    bctx.quadraticCurveTo(
+        W * 0.5,
+        bridgeY - H * 0.08,
+        right,
+        bridgeY + H * 0.13
+    );
+    bctx.stroke();
+
+    // Vertical cables
+    for (let i = 0; i <= 40; i++) {
+        const x = left + (right - left) * i / 40;
+        const t = (x - left) / (right - left);
+
+        const cableY =
+            bridgeY + H * 0.13 -
+            Math.sin(t * Math.PI) * H * 0.21;
+
+        bctx.beginPath();
+        bctx.moveTo(x, cableY);
+        bctx.lineTo(x, bridgeY + H * 0.13);
+        bctx.stroke();
+    }
+
+    // Bridge lights
+    for (let x = 0; x < W; x += 22) {
+        bctx.fillStyle = "#ffe5a0";
+        bctx.beginPath();
+        bctx.arc(x, bridgeY + H * 0.13, 2, 0, Math.PI * 2);
+        bctx.fill();
+    }
+}
+
+// WATER
+function drawWater() {
+    const waterY = H * 0.74;
+
+    const water = bctx.createLinearGradient(
+        0, waterY, 0, H
+    );
+
+    water.addColorStop(0, "#151c3d");
+    water.addColorStop(1, "#050817");
+
+    bctx.fillStyle = water;
+    bctx.fillRect(0, waterY, W, H - waterY);
+
+    // Static reflections
+    for (let i = 0; i < 180; i++) {
+        const x = Math.random() * W;
+        const y = waterY + Math.random() * (H - waterY);
+
+        bctx.fillStyle =
+            Math.random() > 0.5
+            ? "rgba(255,210,140,0.25)"
+            : "rgba(130,150,255,0.2)";
+
+        bctx.fillRect(
+            x,
+            y,
+            2 + Math.random() * 12,
+            1 + Math.random() * 2
+        );
+    }
+}
+
+// FIREWORK ROCKET
+function launchFirework() {
+    const x = W * (0.12 + Math.random() * 0.76);
+    const y = H * (0.12 + Math.random() * 0.35);
+
+    fireworks.push({
+        x: x,
+        y: H + 10,
+        targetY: y,
+        speed: 5 + Math.random() * 2,
+        color: colors[
+            Math.floor(Math.random() * colors.length)
+        ]
+    });
+}
+
+// EXPLOSION
+function explode(x, y, color) {
+    const count = 150;
+
+    for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1 + Math.random() * 5;
+
+        particles.push({
+            x: x,
+            y: y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            alpha: 1,
+            size: 1 + Math.random() * 2.5,
+            color: color,
+            gravity: 0.045
+        });
+    }
+
+    // Inner sparkling burst
+    for (let i = 0; i < 30; i++) {
+        const angle = Math.random() * Math.PI * 2;
+
+        particles.push({
+            x: x,
+            y: y,
+            vx: Math.cos(angle) * (2 + Math.random() * 3),
+            vy: Math.sin(angle) * (2 + Math.random() * 3),
+            alpha: 1,
+            size: 1.5,
+            color: "#ffffff",
+            gravity: 0.03
+        });
+    }
+}
+
+// UPDATE FIREWORKS
+function updateFireworks() {
+    for (let i = fireworks.length - 1; i >= 0; i--) {
+        const f = fireworks[i];
+
+        f.y -= f.speed;
+
+        ctx.fillStyle = f.color;
+        ctx.shadowBlur = 15;
+        ctx.shadowColor = f.color;
+
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (f.y <= f.targetY) {
+            explode(f.x, f.y, f.color);
+            fireworks.splice(i, 1);
+        }
+    }
+
+    ctx.shadowBlur = 0;
+}
+
+// UPDATE PARTICLES
+function updateParticles() {
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+
+        p.x += p.vx;
+        p.y += p.vy;
+
+        p.vy += p.gravity;
+        p.vx *= 0.985;
+        p.vy *= 0.985;
+
+        p.alpha -= 0.009;
+
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.fillStyle = p.color;
+        ctx.shadowBlur = 12;
+        ctx.shadowColor = p.color;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (p.alpha <= 0) {
+            particles.splice(i, 1);
+        }
+    }
+
+    ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
+}
+
+// STARS
+function drawStars() {
+    stars.forEach(s => {
+        s.alpha += s.speed;
+
+        if (s.alpha > 1 || s.alpha < 0.2) {
+            s.speed *= -1;
+        }
+
+        ctx.globalAlpha = s.alpha;
+        ctx.fillStyle = "#ffffff";
+
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+        ctx.fill();
+    });
+
+    ctx.globalAlpha = 1;
+}
+
+// BIRTHDAY TEXT
+function drawBirthdayText(elapsed) {
+    if (elapsed < 5000) return;
+
+    const fade = Math.min((elapsed - 5000) / 2500, 1);
+
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    const centerX = W / 2;
+    const centerY = H * 0.24;
+
+    ctx.shadowColor = "#ff75c8";
+    ctx.shadowBlur = 25;
+
+    ctx.fillStyle = "#ffd3f0";
+    ctx.font = `italic ${Math.min(W * 0.085, 65)}px cursive`;
+    ctx.fillText("Happy Birthday", centerX, centerY);
+
+    ctx.shadowColor = "#b78cff";
+    ctx.shadowBlur = 30;
+
+    ctx.fillStyle = "#d9baff";
+    ctx.font = `italic ${Math.min(W * 0.12, 85)}px cursive`;
+    ctx.fillText("Laadli", centerX, centerY + 75);
+
+    ctx.restore();
+}
+
+// MAIN ANIMATION
+function animate(now) {
+    const elapsed = now - startTime;
+
+    ctx.clearRect(0, 0, W, H);
+
+    // Draw fixed background
+    ctx.drawImage(bg, 0, 0, W, H);
+
+    drawStars();
+
+    // Launch fireworks
+    if (now - lastLaunch > 1000) {
+        launchFirework();
+        lastLaunch = now;
+    }
+
+    // Occasionally launch an extra firework
+    if (Math.random() < 0.015) {
+        launchFirework();
+    }
+
+    updateFireworks();
+    updateParticles();
+
+    drawBirthdayText(elapsed);
+
+    requestAnimationFrame(animate);
+}
+
+// START
+resize();
+requestAnimationFrame(animate);
+
+</script>
+</body>
+</html>
